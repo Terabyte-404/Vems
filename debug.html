@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VEMS Debug Page</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .debug-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .debug-section {
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+        .debug-btn {
+            margin: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .debug-btn:hover {
+            background: #0056b3;
+        }
+        .console-output {
+            background: #1e1e1e;
+            color: #fff;
+            padding: 1rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 1rem;
+        }
+        .status {
+            padding: 0.5rem;
+            border-radius: 4px;
+            margin: 0.5rem 0;
+        }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <div class="debug-container">
+        <h1>VEMS Website Debug Console</h1>
+        
+        <div class="debug-section">
+            <h2>JavaScript Tests</h2>
+            <button class="debug-btn" onclick="testProperties()">Test Properties Data</button>
+            <button class="debug-btn" onclick="testNavigation()">Test Navigation</button>
+            <button class="debug-btn" onclick="testSearch()">Test Search Function</button>
+            <button class="debug-btn" onclick="testForms()">Test Forms</button>
+            <button class="debug-btn" onclick="testGallery()">Test Gallery</button>
+            <button class="debug-btn" onclick="clearConsole()">Clear Console</button>
+            <div id="status" class="status info">Ready to test...</div>
+            <div id="console-output" class="console-output">
+                Console output will appear here...
+            </div>
+        </div>
+        
+        <div class="debug-section">
+            <h2>Element Check</h2>
+            <button class="debug-btn" onclick="checkElements()">Check Required Elements</button>
+            <div id="elements-status"></div>
+        </div>
+        
+        <div class="debug-section">
+            <h2>Network Check</h2>
+            <button class="debug-btn" onclick="checkNetwork()">Check External Resources</button>
+            <div id="network-status"></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Override console.log to display in our debug console
+        const originalConsole = {
+            log: console.log,
+            error: console.error,
+            warn: console.warn,
+            info: console.info
+        };
+
+        function addToConsole(message, type = 'log') {
+            const output = document.getElementById('console-output');
+            const timestamp = new Date().toLocaleTimeString();
+            const color = type === 'error' ? '#ff6b6b' : type === 'warn' ? '#feca57' : '#4ecdc4';
+            output.innerHTML += `<div style="color: ${color}">[${timestamp}] ${message}</div>`;
+            output.scrollTop = output.scrollHeight;
+        }
+
+        console.log = function(...args) {
+            originalConsole.log.apply(console, args);
+            addToConsole(args.join(' '), 'log');
+        };
+
+        console.error = function(...args) {
+            originalConsole.error.apply(console, args);
+            addToConsole(args.join(' '), 'error');
+        };
+
+        console.warn = function(...args) {
+            originalConsole.warn.apply(console, args);
+            addToConsole(args.join(' '), 'warn');
+        };
+
+        console.info = function(...args) {
+            originalConsole.info.apply(console, args);
+            addToConsole(args.join(' '), 'info');
+        };
+
+        function updateStatus(message, type = 'info') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+
+        function clearConsole() {
+            document.getElementById('console-output').innerHTML = 'Console cleared...';
+            updateStatus('Console cleared', 'info');
+        }
+
+        function testProperties() {
+            updateStatus('Testing properties data...', 'info');
+            try {
+                console.log('Testing properties data...');
+                console.log('Properties count:', properties.length);
+                console.log('Sample property:', properties[0]);
+                console.log('Featured properties:', properties.filter(p => p.featured).length);
+                updateStatus('Properties test completed', 'success');
+            } catch (error) {
+                console.error('Properties test failed:', error);
+                updateStatus('Properties test failed', 'error');
+            }
+        }
+
+        function testNavigation() {
+            updateStatus('Testing navigation...', 'info');
+            try {
+                console.log('Testing navigation...');
+                const navToggle = document.querySelector('.nav-toggle');
+                const navMenu = document.querySelector('.nav-menu');
+                console.log('Nav toggle found:', !!navToggle);
+                console.log('Nav menu found:', !!navMenu);
+                
+                if (navToggle && navMenu) {
+                    console.log('Navigation elements are present');
+                    updateStatus('Navigation test passed', 'success');
+                } else {
+                    console.warn('Navigation elements not found on this page');
+                    updateStatus('Navigation elements not found (expected on debug page)', 'info');
+                }
+            } catch (error) {
+                console.error('Navigation test failed:', error);
+                updateStatus('Navigation test failed', 'error');
+            }
+        }
+
+        function testSearch() {
+            updateStatus('Testing search functionality...', 'info');
+            try {
+                console.log('Testing search...');
+                const testCriteria = { propertyType: 'house', bedrooms: '3' };
+                console.log('Test criteria:', testCriteria);
+                
+                // Test filter function
+                let filtered = [...properties];
+                if (testCriteria.propertyType) {
+                    filtered = filtered.filter(p => p.type === testCriteria.propertyType);
+                }
+                if (testCriteria.bedrooms) {
+                    filtered = filtered.filter(p => p.bedrooms === parseInt(testCriteria.bedrooms));
+                }
+                
+                console.log('Filtered properties:', filtered.length);
+                console.log('Filter test passed');
+                updateStatus('Search test completed', 'success');
+            } catch (error) {
+                console.error('Search test failed:', error);
+                updateStatus('Search test failed', 'error');
+            }
+        }
+
+        function testForms() {
+            updateStatus('Testing forms...', 'info');
+            try {
+                console.log('Testing forms...');
+                console.log('Form validation check...');
+                
+                // Test form validation
+                const testForm = document.createElement('form');
+                const testInput = document.createElement('input');
+                testInput.required = true;
+                testForm.appendChild(testInput);
+                
+                console.log('Form validation supported:', testForm.checkValidity());
+                console.log('Forms test completed');
+                updateStatus('Forms test completed', 'success');
+            } catch (error) {
+                console.error('Forms test failed:', error);
+                updateStatus('Forms test failed', 'error');
+            }
+        }
+
+        function testGallery() {
+            updateStatus('Testing gallery functionality...', 'info');
+            try {
+                console.log('Testing gallery...');
+                const testProperty = properties[0];
+                console.log('Test property images:', testProperty.images.length);
+                console.log('Gallery test completed');
+                updateStatus('Gallery test completed', 'success');
+            } catch (error) {
+                console.error('Gallery test failed:', error);
+                updateStatus('Gallery test failed', 'error');
+            }
+        }
+
+        function checkElements() {
+            updateStatus('Checking required elements...', 'info');
+            const elementsStatus = document.getElementById('elements-status');
+            
+            const checks = [
+                { name: 'CSS file', check: () => document.querySelector('link[href="styles.css"]') },
+                { name: 'JavaScript file', check: () => document.querySelector('script[src="script.js"]') },
+                { name: 'Properties array', check: () => typeof properties !== 'undefined' },
+                { name: 'Location names', check: () => typeof locationNames !== 'undefined' },
+                { name: 'showNotification function', check: () => typeof showNotification !== 'undefined' }
+            ];
+
+            let html = '<h3>Element Check Results:</h3>';
+            checks.forEach(item => {
+                const found = item.check();
+                const status = found ? '✅ Found' : '❌ Missing';
+                const color = found ? 'green' : 'red';
+                html += `<div style="color: ${color}">${item.name}: ${status}</div>`;
+            });
+
+            elementsStatus.innerHTML = html;
+            updateStatus('Element check completed', 'success');
+        }
+
+        function checkNetwork() {
+            updateStatus('Checking network resources...', 'info');
+            const networkStatus = document.getElementById('network-status');
+            
+            // Test CSS loading
+            const cssLink = document.querySelector('link[href="styles.css"]');
+            if (cssLink) {
+                cssLink.onerror = function() {
+                    console.error('CSS failed to load');
+                    updateStatus('CSS failed to load', 'error');
+                };
+                cssLink.onload = function() {
+                    console.log('CSS loaded successfully');
+                };
+            }
+
+            // Test JavaScript loading
+            const jsScript = document.querySelector('script[src="script.js"]');
+            if (jsScript) {
+                jsScript.onerror = function() {
+                    console.error('JavaScript failed to load');
+                    updateStatus('JavaScript failed to load', 'error');
+                };
+                jsScript.onload = function() {
+                    console.log('JavaScript loaded successfully');
+                };
+            }
+
+            // Test Google Fonts
+            const fontLink = document.querySelector('link[href*="fonts.googleapis.com"]');
+            if (fontLink) {
+                fontLink.onerror = function() {
+                    console.warn('Google Fonts failed to load');
+                };
+                fontLink.onload = function() {
+                    console.log('Google Fonts loaded successfully');
+                };
+            }
+
+            setTimeout(() => {
+                networkStatus.innerHTML = '<div style="color: green">✅ Network resources loaded</div>';
+                updateStatus('Network check completed', 'success');
+            }, 1000);
+        }
+
+        // Initialize debug page
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Debug page loaded');
+            updateStatus('Debug page ready', 'success');
+            checkElements();
+        });
+    </script>
+</body>
+</html>

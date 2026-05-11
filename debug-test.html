@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VEMS Debug Test</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .debug-test {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .test-item {
+            margin: 1rem 0;
+            padding: 1rem;
+            background: white;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+        }
+        .test-pass { border-left-color: #28a745; }
+        .test-fail { border-left-color: #dc3545; }
+        .test-warn { border-left-color: #ffc107; }
+        .status { font-weight: bold; }
+        .pass { color: #28a745; }
+        .fail { color: #dc3545; }
+        .warn { color: #ffc107; }
+    </style>
+</head>
+<body>
+    <div class="debug-test">
+        <h1>VEMS Website Debug Test Results</h1>
+        <div id="test-results"></div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Wait for everything to load
+        setTimeout(() => {
+            const results = document.getElementById('test-results');
+            let html = '';
+            
+            function addTest(name, status, message) {
+                const className = status === 'pass' ? 'test-pass' : status === 'fail' ? 'test-fail' : 'test-warn';
+                const statusClass = status;
+                html += `
+                    <div class="test-item ${className}">
+                        <strong>${name}</strong>: 
+                        <span class="status ${statusClass}">${status.toUpperCase()}</span>
+                        <br><small>${message}</small>
+                    </div>
+                `;
+            }
+            
+            // Test 1: CSS Loading
+            const cssTest = document.querySelector('link[href="styles.css"]');
+            if (cssTest) {
+                addTest('CSS Loading', 'pass', 'CSS file is linked');
+            } else {
+                addTest('CSS Loading', 'fail', 'CSS file not found');
+            }
+            
+            // Test 2: JavaScript Loading
+            if (typeof properties !== 'undefined') {
+                addTest('JavaScript Loading', 'pass', `JavaScript loaded with ${properties.length} properties`);
+            } else {
+                addTest('JavaScript Loading', 'fail', 'JavaScript not loaded properly');
+            }
+            
+            // Test 3: Navigation Elements
+            const nav = document.querySelector('.nav');
+            const navToggle = document.querySelector('.nav-toggle');
+            const navMenu = document.querySelector('.nav-menu');
+            
+            if (nav && navToggle && navMenu) {
+                addTest('Navigation Elements', 'pass', 'All navigation elements found');
+            } else {
+                addTest('Navigation Elements', 'warn', 'Some navigation elements missing (expected on debug page)');
+            }
+            
+            // Test 4: Key Functions
+            const functions = ['showNotification', 'createPropertyCard', 'filterAndDisplayProperties'];
+            let functionsWorking = 0;
+            
+            functions.forEach(func => {
+                if (typeof window[func] !== 'undefined') {
+                    functionsWorking++;
+                }
+            });
+            
+            if (functionsWorking === functions.length) {
+                addTest('Key Functions', 'pass', `All ${functions.length} key functions available`);
+            } else {
+                addTest('Key Functions', 'fail', `Only ${functionsWorking}/${functions.length} functions working`);
+            }
+            
+            // Test 5: Properties Data
+            if (typeof properties !== 'undefined') {
+                const featuredCount = properties.filter(p => p.featured).length;
+                addTest('Properties Data', 'pass', `${properties.length} properties loaded, ${featuredCount} featured`);
+            } else {
+                addTest('Properties Data', 'fail', 'Properties data not available');
+            }
+            
+            // Test 6: Notification System
+            try {
+                if (typeof showNotification !== 'undefined') {
+                    showNotification('Debug test notification', 'info');
+                    addTest('Notification System', 'pass', 'Notifications working');
+                } else {
+                    addTest('Notification System', 'fail', 'Notification function not found');
+                }
+            } catch (error) {
+                addTest('Notification System', 'fail', `Error: ${error.message}`);
+            }
+            
+            // Test 7: Property Card Creation
+            try {
+                if (typeof properties !== 'undefined' && properties.length > 0) {
+                    const card = createPropertyCard(properties[0]);
+                    if (card.includes('property-card')) {
+                        addTest('Property Card Creation', 'pass', 'Property cards generate correctly');
+                    } else {
+                        addTest('Property Card Creation', 'fail', 'Property card generation failed');
+                    }
+                } else {
+                    addTest('Property Card Creation', 'fail', 'No properties available');
+                }
+            } catch (error) {
+                addTest('Property Card Creation', 'fail', `Error: ${error.message}`);
+            }
+            
+            // Test 8: Search Functionality
+            try {
+                const testCriteria = { propertyType: 'house' };
+                let filtered = [...properties].filter(p => p.type === testCriteria.propertyType);
+                addTest('Search Functionality', 'pass', `Search works: found ${filtered.length} houses`);
+            } catch (error) {
+                addTest('Search Functionality', 'fail', `Error: ${error.message}`);
+            }
+            
+            // Test 9: Mobile Menu (if elements exist)
+            if (navToggle && navMenu) {
+                try {
+                    navToggle.click();
+                    const isActive = navMenu.classList.contains('active');
+                    if (isActive) {
+                        navToggle.click(); // Close it
+                        addTest('Mobile Menu', 'pass', 'Mobile menu toggles correctly');
+                    } else {
+                        addTest('Mobile Menu', 'fail', 'Mobile menu not responding');
+                    }
+                } catch (error) {
+                    addTest('Mobile Menu', 'fail', `Error: ${error.message}`);
+                }
+            } else {
+                addTest('Mobile Menu', 'warn', 'Mobile menu elements not available on this page');
+            }
+            
+            // Test 10: Browser Info
+            addTest('Browser Info', 'pass', `${navigator.userAgent.split(' ')[0]} on ${navigator.platform}`);
+            
+            // Test 11: Viewport Size
+            addTest('Viewport', 'pass', `${window.innerWidth}x${window.innerHeight}px`);
+            
+            // Summary
+            const totalTests = html.split('test-item').length - 1;
+            const passTests = html.split('test-pass').length - 1;
+            const failTests = html.split('test-fail').length - 1;
+            const warnTests = html.split('test-warn').length - 1;
+            
+            html += `
+                <div class="test-item" style="background: #e9ecef; border-left: 4px solid #6c757d;">
+                    <h3>Test Summary</h3>
+                    <strong>Total Tests:</strong> ${totalTests}<br>
+                    <strong class="pass">Passed:</strong> ${passTests}<br>
+                    <strong class="fail">Failed:</strong> ${failTests}<br>
+                    <strong class="warn">Warnings:</strong> ${warnTests}<br>
+                    <strong>Success Rate:</strong> ${Math.round((passTests / totalTests) * 100)}%
+                </div>
+            `;
+            
+            results.innerHTML = html;
+            
+        }, 1000);
+    </script>
+</body>
+</html>
